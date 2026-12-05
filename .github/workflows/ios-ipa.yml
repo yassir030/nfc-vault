@@ -1,0 +1,205 @@
+name: Build NFC Vault iOS IPA
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nfc-vault-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-build:
+    name: Build iOS app and signed IPA
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+      IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+      IOS_PROVISION_PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+      IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+
+    steps:
+      - name: Checkout current NFC Vault source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Typecheck and build web app
+        run: npm run build
+
+      - name: Generate iOS project and sync NFC plugin
+        run: |
+          npx cap add ios
+          npx cap sync ios
+          node scripts/configure-ios-nfc.mjs
+
+      - name: Check whether Apple signing secrets are configured
+        id: signing
+        shell: bash
+        run: |
+          if [[ -n "$IOS_CERTIFICATE_BASE64" && -n "$IOS_CERTIFICATE_PASSWORD" && -n "$IOS_PROVISION_PROFILE_BASE64" && -n "$IOS_TEAM_ID" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "Apple signing information is available."
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No signed IPA will be exported. Add the four IOS_* GitHub Actions secrets described in README.md."
+          fi
+
+      - name: Build unsigned iOS Simulator app (validation only)
+        id: simulator
+        if: steps.signing.outputs.ready != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/NFCVaultSimulatorBuild" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+          APP_PATH="$RUNNER_TEMP/NFCVaultSimulatorBuild/Build/Products/Release-iphonesimulator/App.app"
+          test -d "$APP_PATH"
+          mkdir -p release
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" release/NFC-Vault-iOS-Simulator.app.zip
+          echo "built=true" >> "$GITHUB_OUTPUT"
+
+      - name: Install Apple signing certificate and provisioning profile
+        if: steps.signing.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          CERT_PATH="$RUNNER_TEMP/ios-distribution.p12"
+          PROFILE_PATH="$RUNNER_TEMP/ios-profile.mobileprovision"
+          PROFILE_PLIST="$RUNNER_TEMP/ios-profile.plist"
+          KEYCHAIN_PATH="$RUNNER_TEMP/ios-build.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -base64 32)"
+          echo "::add-mask::$KEYCHAIN_PASSWORD"
+
+          printf '%s' "$IOS_CERTIFICATE_BASE64" | base64 --decode > "$CERT_PATH"
+          printf '%s' "$IOS_PROVISION_PROFILE_BASE64" | base64 --decode > "$PROFILE_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -k "$KEYCHAIN_PATH" -P "$IOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH" "$HOME/Library/Keychains/login.keychain-db"
+          security default-keychain -d user -s "$KEYCHAIN_PATH"
+
+          security cms -D -i "$PROFILE_PATH" > "$PROFILE_PLIST"
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print UUID' "$PROFILE_PLIST")
+          PROFILE_TEAM=$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$PROFILE_PLIST")
+          if [[ "$PROFILE_TEAM" != "$IOS_TEAM_ID" ]]; then
+            echo "Provisioning profile team does not match IOS_TEAM_ID." >&2
+            exit 1
+          fi
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+          echo "PROFILE_UUID=$PROFILE_UUID" >> "$GITHUB_ENV"
+
+      - name: Archive signed iOS app
+        if: steps.signing.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/NFC-Vault.xcarchive" \
+            DEVELOPMENT_TEAM="$IOS_TEAM_ID" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID" \
+            archive
+
+      - name: Export signed IPA for App Store Connect
+        if: steps.signing.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>destination</key>
+            <string>export</string>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>teamID</key>
+            <string>$IOS_TEAM_ID</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>com.yassir.nfcvault</key>
+              <string>$PROFILE_UUID</string>
+            </dict>
+            <key>stripSwiftSymbols</key>
+            <true/>
+          </dict>
+          </plist>
+          PLIST
+
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/NFC-Vault.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/NFCVaultExport"
+          IPA_PATH="$(find "$RUNNER_TEMP/NFCVaultExport" -maxdepth 2 -name '*.ipa' -print -quit)"
+          test -n "$IPA_PATH" && test -s "$IPA_PATH"
+          mkdir -p release
+          cp "$IPA_PATH" release/NFC-Vault-iOS.ipa
+          shasum -a 256 release/NFC-Vault-iOS.ipa | tee release/NFC-Vault-iOS.ipa.sha256
+
+      - name: Upload iOS build artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.signing.outputs.ready == 'true' && 'NFC-Vault-iOS-IPA' || 'NFC-Vault-iOS-Simulator-Validation' }}
+          path: release/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish iOS GitHub pre-release
+        if: steps.signing.outputs.ready == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ios-v2.0.0-beta.1
+          target_commitish: ${{ github.sha }}
+          name: NFC Vault iOS v2.0.0-beta.1
+          prerelease: true
+          make_latest: false
+          generate_release_notes: true
+          body: |
+            ## NFC Vault iOS v2.0.0-beta.1
+
+            Native iOS-build van NFC Vault 2.0.0-beta.1.
+
+            ### Installatie en gebruik
+            - `NFC-Vault-iOS.ipa` is ondertekend voor App Store Connect.
+            - Gebruik de IPA voor distributie via App Store Connect en TestFlight; dit bestand is niet bedoeld als losse installatie via AirDrop.
+            - NFC-functionaliteit vereist een compatibele iPhone en de door Apple vereiste NFC-capability.
+
+            ### Build
+            De iOS-build is uitgevoerd op een macOS GitHub Actions-runner met Xcode. De bijbehorende SHA-256-controle staat naast de IPA.
+          files: |
+            release/NFC-Vault-iOS.ipa
+            release/NFC-Vault-iOS.ipa.sha256
+          fail_on_unmatched_files: true

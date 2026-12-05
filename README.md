@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>Een persoonlijke NFC-tool voor je eigen tags.</strong><br/>
-  Lees, schrijf en beheer NDEF-tags via een native Android-app.
+  Lees, schrijf en beheer NDEF-tags via native Android- en iOS-apps.
 </p>
 
 <p align="center">
@@ -23,7 +23,7 @@ Download `NFC-Vault.apk` onder **Assets** op de releasepagina. Dit is een Androi
 3. Open het bestand en sta de installatie van deze app toe wanneer Android daarom vraagt.
 4. Start NFC Vault en controleer of NFC op je telefoon is ingeschakeld.
 
-De release bevat ook `NFC-Vault.apk.sha256), waarmee je de integriteit van het APK-bestand kunt controleren.
+De release bevat ook `NFC-Vault.apk.sha256`, waarmee je de integriteit van het APK-bestand kunt controleren.
 
 ## Functies
 
@@ -166,3 +166,26 @@ NFC Vault vereist geen gebruikersaccount en heeft geen eigen backend of cloudsyn
 ---
 
 **NFC Vault v2.0.0-beta.1** · Gebouwd voor je eigen NFC-tags.
+
+## iOS-build en IPA
+
+NFC Vault gebruikt Capacitor 8 en de NFC-plugin ondersteunt native NFC op zowel Android als iOS. De iOS-projectmap wordt tijdens de GitHub Actions-workflow op een macOS-runner met Xcode gegenereerd.
+
+### iOS-validatie
+
+Bij iedere push naar `master`, pull request of handmatige workflowstart wordt de webapp gebouwd, het native iOS-project gegenereerd en de NFC-configuratie toegevoegd. Als Apple-ondertekeningsgegevens ontbreken, controleert GitHub Actions de iOS-build via een iOS Simulator-build. Dat simulatorbestand is alleen voor buildvalidatie en is **geen installeerbare iPhone-app of IPA**.
+
+### Een ondertekende IPA publiceren
+
+Een distributieklare IPA vereist een Apple Developer-team, een Apple Distribution-certificaat en een bijbehorend provisioning profile voor bundle identifier `com.yassir.nfcvault`. Voeg deze vier waarden toe aan **GitHub → Settings → Secrets and variables → Actions → Secrets**:
+
+| Secret | Inhoud |
+|---|---|
+| `IOS_CERTIFICATE_BASE64` | Base64-inhoud van het geëxporteerde Apple Distribution-certificaat (.p12) |
+| `IOS_CERTIFICATE_PASSWORD` | Wachtwoord van het .p12-bestand |
+| `IOS_PROVISION_PROFILE_BASE64` | Base64-inhoud van het provisioning profile (.mobileprovision) |
+| `IOS_TEAM_ID` | Apple Developer Team ID dat bij het profiel hoort |
+
+De workflow gebruikt standaard de App Store Connect-exportmethode. Na het toevoegen van deze secrets kun je **Actions → Build NFC Vault iOS IPA → Run workflow** uitvoeren op `master`. Bij een geslaagde ondertekende build publiceert GitHub automatisch de aparte pre-release [NFC Vault iOS v2.0.0-beta.1](https://github.com/yassir030/nfc-vault/releases/tag/ios-v2.0.0-beta.1) met `NFC-Vault-iOS.ipa` en het SHA-256-bestand.
+
+De App Store Connect-IPA is bedoeld voor upload naar App Store Connect en distributie via TestFlight. Een losse Ad Hoc-installatie vereist een ander exportprofiel en geregistreerde testapparaten; die is niet hetzelfde als de standaardrelease.
