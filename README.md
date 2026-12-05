@@ -169,15 +169,29 @@ NFC Vault vereist geen gebruikersaccount en heeft geen eigen backend of cloudsyn
 
 ## iOS-build en IPA
 
-NFC Vault gebruikt Capacitor 8 en de NFC-plugin ondersteunt native NFC op zowel Android als iOS. De iOS-projectmap wordt tijdens de GitHub Actions-workflow op een macOS-runner met Xcode gegenereerd.
+NFC Vault gebruikt Capacitor 8 en de NFC-plugin voor native NFC op Android en iOS. De iOS-projectmap wordt tijdens de GitHub Actions-workflow op een macOS-runner met Xcode gegenereerd.
 
-### iOS-validatie
+### Unsigned IPA downloaden
 
-Bij iedere push naar `master`, pull request of handmatige workflowstart wordt de webapp gebouwd, het native iOS-project gegenereerd en de NFC-configuratie toegevoegd. Als Apple-ondertekeningsgegevens ontbreken, controleert GitHub Actions de iOS-build via een iOS Simulator-build. Dat simulatorbestand is alleen voor buildvalidatie en is **geen installeerbare iPhone-app of IPA**.
+De workflow bouwt zonder Apple Developer-account een **unsigned IPA** en voegt die toe aan de iOS-pre-release:
 
-### Een ondertekende IPA publiceren
+[NFC Vault iOS v2.0.0-beta.2 — Releases](https://github.com/yassir030/nfc-vault/releases/tag/ios-v2.0.0-beta.2)
 
-Een distributieklare IPA vereist een Apple Developer-team, een Apple Distribution-certificaat en een bijbehorend provisioning profile voor bundle identifier `com.yassir.nfcvault`. Voeg deze vier waarden toe aan **GitHub → Settings → Secrets and variables → Actions → Secrets**:
+Download onder **Assets**:
+- `NFC-Vault-iOS-Unsigned.ipa` — de niet-ondertekende iPhone-build.
+- `NFC-Vault-iOS-Unsigned.ipa.sha256` — SHA-256-controlebestand.
+
+**Belangrijk:** een unsigned IPA is alleen een verpakte iOS-app. iOS accepteert deze niet voor installatie zolang hij niet met een geldig certificaat en provisioningprofiel is ondertekend. Je moet hem dus zelf opnieuw ondertekenen met een geschikte signing-/sideloadtool, bijvoorbeeld iLoader als die tool jouw iOS-versie en apparaat ondersteunt. De tool heeft nog steeds geldige signing-mogelijkheden nodig; het bestand schakelt Apple's beveiliging niet uit. Gebruik alleen tools uit een betrouwbare bron en deel nooit je Apple-certificaat of wachtwoord.
+
+Na ondertekening kan de installatie nog steeds afhankelijk zijn van je Apple-account, provisioningprofiel, apparaatregistratie, iOS-versie en de vereiste NFC-entitlements. Een unsigned IPA garandeert dus niet dat NFC Tag Reading na sideloading beschikbaar is.
+
+### iOS-buildvalidatie
+
+Bij iedere push naar `master`, pull request of handmatige workflowstart wordt de webapp gebouwd en het native iOS-project gegenereerd. GitHub Actions bouwt de unsigned iPhone-app op een macOS-runner met Xcode. Als Apple-ondertekeningsgegevens ontbreken, wordt daarnaast een iOS Simulator-build gemaakt voor validatie; die simulator-app is geen iPhone-IPA.
+
+### Optionele ondertekende IPA
+
+Als je later toegang hebt tot een Apple Developer-team, kun je een ondertekende App Store Connect-IPA laten bouwen. Voeg dan deze vier waarden toe aan **GitHub → Settings → Secrets and variables → Actions → Secrets**:
 
 | Secret | Inhoud |
 |---|---|
@@ -186,6 +200,5 @@ Een distributieklare IPA vereist een Apple Developer-team, een Apple Distributio
 | `IOS_PROVISION_PROFILE_BASE64` | Base64-inhoud van het provisioning profile (.mobileprovision) |
 | `IOS_TEAM_ID` | Apple Developer Team ID dat bij het profiel hoort |
 
-De workflow gebruikt standaard de App Store Connect-exportmethode. Na het toevoegen van deze secrets kun je **Actions → Build NFC Vault iOS IPA → Run workflow** uitvoeren op `master`. Bij een geslaagde ondertekende build publiceert GitHub automatisch de aparte pre-release [NFC Vault iOS v2.0.0-beta.1](https://github.com/yassir030/nfc-vault/releases/tag/ios-v2.0.0-beta.1) met `NFC-Vault-iOS.ipa` en het SHA-256-bestand.
+De workflow gebruikt de App Store Connect-exportmethode voor die optionele ondertekende build. Deze is bedoeld voor App Store Connect/TestFlight; een Ad Hoc-installatie vereist een ander exportprofiel en geregistreerde testapparaten.
 
-De App Store Connect-IPA is bedoeld voor upload naar App Store Connect en distributie via TestFlight. Een losse Ad Hoc-installatie vereist een ander exportprofiel en geregistreerde testapparaten; die is niet hetzelfde als de standaardrelease.
