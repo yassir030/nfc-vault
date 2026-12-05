@@ -17,7 +17,7 @@ const additions = [];
 if (!xml.includes("android.permission.NFC")) {
   additions.push('<uses-permission android:name="android.permission.NFC" />');
 }
-if (!xml.includes("android.hardware.nfc\\"")) {
+if (!xml.includes('android:name="android.hardware.nfc"')) {
   additions.push('<uses-feature android:name="android.hardware.nfc" android:required="false" />');
 }
 if (!xml.includes("android.hardware.nfc.hce")) {
