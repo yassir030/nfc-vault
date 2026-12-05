@@ -16,7 +16,9 @@ if (!info.includes("<key>NFCReaderUsageDescription</key>")) {
     "  <key>NFCReaderUsageDescription</key>",
     "  <string>NFC Vault gebruikt NFC om je eigen NDEF-tags te lezen en te beschrijven.</string>"
   ].join("\n");
-  info = info.replace("</dict>", usage + "\n</dict>");
+  const rootDictEnd = info.lastIndexOf("</dict>");
+  if (rootDictEnd < 0) throw new Error("Info.plist heeft geen afsluitende dict.");
+  info = info.slice(0, rootDictEnd) + usage + "\n" + info.slice(rootDictEnd);
   await writeFile(infoPath, info);
 }
 
