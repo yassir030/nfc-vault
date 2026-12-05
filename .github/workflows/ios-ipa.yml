@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   ios-build:
-    name: Build iOS app and signed IPA
+    name: Build unsigned and optionally signed iOS IPA
     runs-on: macos-15
     timeout-minutes: 60
     env:
@@ -45,6 +45,31 @@ jobs:
           npx cap add ios
           npx cap sync ios
           node scripts/configure-ios-nfc.mjs
+
+      - name: Build unsigned iPhone IPA
+        id: unsigned
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \\
+            -project ios/App/App.xcodeproj \\
+            -scheme App \\
+            -configuration Release \\
+            -destination 'generic/platform=iOS' \\
+            -derivedDataPath "$RUNNER_TEMP/NFCVaultUnsignedBuild" \\
+            CODE_SIGNING_ALLOWED=NO \\
+            CODE_SIGNING_REQUIRED=NO \\
+            CODE_SIGN_IDENTITY="" \\
+            build
+          APP_PATH="$RUNNER_TEMP/NFCVaultUnsignedBuild/Build/Products/Release-iphoneos/App.app"
+          test -d "$APP_PATH"
+          mkdir -p release/Payload
+          ditto "$APP_PATH" release/Payload/App.app
+          (cd release && /usr/bin/zip -qry NFC-Vault-iOS-Unsigned.ipa Payload)
+          rm -rf release/Payload
+          test -s release/NFC-Vault-iOS-Unsigned.ipa
+          shasum -a 256 release/NFC-Vault-iOS-Unsigned.ipa | tee release/NFC-Vault-iOS-Unsigned.ipa.sha256
+          echo "built=true" >> "$GITHUB_OUTPUT"
 
       - name: Check whether Apple signing secrets are configured
         id: signing
@@ -178,28 +203,33 @@ jobs:
           retention-days: 30
 
       - name: Publish iOS GitHub pre-release
-        if: steps.signing.outputs.ready == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        if: success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ios-v2.0.0-beta.1
+          tag_name: ios-v2.0.0-beta.2
           target_commitish: ${{ github.sha }}
-          name: NFC Vault iOS v2.0.0-beta.1
+          name: NFC Vault iOS v2.0.0-beta.2
           prerelease: true
           make_latest: false
           generate_release_notes: true
           body: |
-            ## NFC Vault iOS v2.0.0-beta.1
+            ## NFC Vault iOS v2.0.0-beta.2
 
-            Native iOS-build van NFC Vault 2.0.0-beta.1.
+            iOS-build van NFC Vault 2.0.0-beta.1, gemaakt op een macOS GitHub Actions-runner met Xcode.
 
-            ### Installatie en gebruik
-            - `NFC-Vault-iOS.ipa` is ondertekend voor App Store Connect.
-            - Gebruik de IPA voor distributie via App Store Connect en TestFlight; dit bestand is niet bedoeld als losse installatie via AirDrop.
-            - NFC-functionaliteit vereist een compatibele iPhone en de door Apple vereiste NFC-capability.
+            ### Unsigned IPA
+            - `NFC-Vault-iOS-Unsigned.ipa` is bewust niet ondertekend.
+            - Dit bestand kan niet rechtstreeks op een iPhone worden geïnstalleerd. Onderteken de IPA eerst zelf met een geldige Apple-ondertekening en provisioning, via een geschikte sideload-/signingtool zoals iLoader (controleer zelf de compatibiliteit en herkomst van de tool).
+            - Een unsigned IPA omzeilt Apple's code-signing- en provisioningvereisten niet. NFC Tag Reading kan bovendien een passende entitlement/capability vereisen.
 
-            ### Build
-            De iOS-build is uitgevoerd op een macOS GitHub Actions-runner met Xcode. De bijbehorende SHA-256-controle staat naast de IPA.
+            ### Optionele ondertekende build
+            Als de vier Apple-signing secrets in GitHub Actions zijn ingesteld, bevat de Actions-artifact ook de ondertekende App Store Connect-IPA. Die is bedoeld voor App Store Connect/TestFlight.
+
+            ### Integriteit en status
+            De SHA-256-controle staat naast de unsigned IPA. De build is geautomatiseerd; fysieke NFC-tests op een iPhone zijn nog vereist.
           files: |
+            release/NFC-Vault-iOS-Unsigned.ipa
+            release/NFC-Vault-iOS-Unsigned.ipa.sha256
             release/NFC-Vault-iOS.ipa
             release/NFC-Vault-iOS.ipa.sha256
-          fail_on_unmatched_files: true
+          fail_on_unmatched_files: false
