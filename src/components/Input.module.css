@@ -1,0 +1,1 @@
+.input{font:400 15px/1.5 var(--font);color:var(--fg);background:#e8f1fb0c;border:1px solid transparent;border-radius:10px;padding:9px 12px;width:100%;min-width:0;outline:none}.input::placeholder{color:var(--muted);opacity:.8}.input:focus{background:var(--card);border-color:#38d9c58c;box-shadow:0 0 0 2px #38d9c514}.input:disabled{opacity:.6;cursor:not-allowed}
