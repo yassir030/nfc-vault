@@ -1,6 +1,35 @@
 {
-  "name":"nfc-vault","private":true,"version":"2.0.0","type":"module",
-  "scripts":{"dev":"vite --host 0.0.0.0","typecheck":"tsc --noEmit","build":"npm run typecheck && vite build"},
-  "dependencies":{"@capacitor/android":"^8.0.0","@capacitor/core":"^8.0.0","@capgo/capacitor-nfc":"8.3.11","lucide-react":"^0.477.0","react":"^19.2.0","react-dom":"^19.2.0"},
-  "devDependencies":{"@capacitor/cli":"^8.0.0","@types/react":"^19.2.0","@types/react-dom":"^19.2.0","@vitejs/plugin-react":"^5.1.0","typescript":"^5.9.3","vite":"^7.2.0"}
+  "name": "nfc-vault",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web"
+  },
+  "dependencies": {
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "expo": "55.0.10-canary-20260328-2049187",
+    "expo-build-properties": "55.0.11-canary-20260328-2049187",
+    "expo-dev-client": "55.0.20-canary-20260328-2049187",
+    "expo-file-system": "55.0.13-canary-20260328-2049187",
+    "expo-font": "55.0.5-canary-20260328-2049187",
+    "expo-image-picker": "55.0.15-canary-20260328-2049187",
+    "expo-sqlite": "55.0.12-canary-20260328-2049187",
+    "expo-status-bar": "55.0.5-canary-20260328-2049187",
+    "expo-system-ui": "55.0.12-canary-20260328-2049187",
+    "react": "19.2.0",
+    "react-native": "0.83.4",
+    "react-native-mmkv": "^4.3.0",
+    "react-native-nfc-manager": "^3.17.2",
+    "react-native-nitro-modules": "^0.35.2",
+    "react-native-paper": "^5.15.0",
+    "react-native-safe-area-context": "~5.6.2"
+  },
+  "devDependencies": {
+    "babel-plugin-module-resolver": "^5.0.3",
+    "babel-preset-expo": "^55.0.13"
+  },
+  "private": true
 }
