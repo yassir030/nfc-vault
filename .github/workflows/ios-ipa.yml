@@ -206,21 +206,27 @@ jobs:
         if: success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ios-v2.0.0-beta.2
+          tag_name: ios-v2.1.0-beta.1
           target_commitish: ${{ github.sha }}
-          name: NFC Vault iOS v2.0.0-beta.2
+          name: NFC Vault iOS v2.1.0-beta.1
           prerelease: true
           make_latest: false
           generate_release_notes: true
           body: |
-            ## NFC Vault iOS v2.0.0-beta.2
+            ## NFC Vault iOS v2.1.0-beta.1
 
-            iOS-build van NFC Vault 2.0.0-beta.1, gemaakt op een macOS GitHub Actions-runner met Xcode.
+            iOS-build van NFC Vault 2.1.0-beta.1, gemaakt op een macOS GitHub Actions-runner met Xcode. De Android HCE-demo is niet beschikbaar op iOS.
 
             ### Unsigned IPA
             - `NFC-Vault-iOS-Unsigned.ipa` is bewust niet ondertekend.
             - Dit bestand kan niet rechtstreeks op een iPhone worden geïnstalleerd. Onderteken de IPA eerst zelf met een geldige Apple-ondertekening en provisioning, via een geschikte sideload-/signingtool zoals iLoader (controleer zelf de compatibiliteit en herkomst van de tool).
             - Een unsigned IPA omzeilt Apple's code-signing- en provisioningvereisten niet. NFC Tag Reading kan bovendien een passende entitlement/capability vereisen.
+
+### Kaartemulatie (HCE)
+- Deze iOS-build bevat geen actieve kaartemulatie. Apple stelt HCE-API's in de EER alleen beschikbaar aan geschikte apps met een door Apple toegekende HCE-entitlement.
+- Daarvoor moet de aanvrager in de EER gevestigd zijn, als organisatie bij het Apple Developer Program zijn ingeschreven en aan de geldende beveiligings-, privacy- en toepassingsvoorwaarden voldoen.
+- Het IPA zelf ondertekenen verleent deze entitlement niet. NDEF-tag lezen en schrijven blijven afzonderlijke Core NFC-functies.
+- Android bevat wel HCE voor een zelfgemaakt, read-only NDEF-testbericht; geen bestaande beveiligde kaartcredentials.
 
             ### Optionele ondertekende build
             Als de vier Apple-signing secrets in GitHub Actions zijn ingesteld, bevat de Actions-artifact ook de ondertekende App Store Connect-IPA. Die is bedoeld voor App Store Connect/TestFlight.

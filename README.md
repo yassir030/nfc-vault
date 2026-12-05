@@ -14,7 +14,8 @@
 
 ## Download
 
-**Huidige release:** [NFC Vault v2.0.0-beta.1](https://github.com/yassir030/nfc-vault/releases/tag/v2.0.0-beta.1)
+**Huidige Android-release:** [NFC Vault v2.1.0-beta.1](https://github.com/yassir030/nfc-vault/releases/tag/v2.1.0-beta.1)  
+**Huidige iOS-build:** [NFC Vault iOS v2.1.0-beta.1](https://github.com/yassir030/nfc-vault/releases/tag/ios-v2.1.0-beta.1)
 
 Download `NFC-Vault.apk` onder **Assets** op de releasepagina. Dit is een Android **debug-APK** die je rechtstreeks op een compatibele Android-telefoon kunt installeren. Het is geen Play Store- of productieondertekende release.
 
@@ -30,6 +31,7 @@ De release bevat ook `NFC-Vault.apk.sha256`, waarmee je de integriteit van het A
 - **NFC-status:** controleer of de telefoon NFC-hardware heeft en of NFC is ingeschakeld.
 - **NDEF uitlezen:** lees NDEF-records van compatibele tags en toon herkende tekst- en URL-inhoud.
 - **NDEF schrijven:** schrijf een eigen tekstrecord naar een beschrijfbare NFC-tag. Schrijven kan bestaande inhoud van die tag vervangen.
+- **Android HCE-testkaart:** presenteer een zelfgemaakt tekstbericht als een standaard, alleen-lezen NFC Forum Type 4 NDEF-testkaart. De telefoon moet HCE ondersteunen en NFC Vault moet geopend zijn.
 - **Taginformatie:** toon de UID en de tagtechnologieën, capaciteit en schrijfstatus die de NFC-plugin beschikbaar maakt.
 - **Technologieherkenning:** herken onder andere NFC-A, NFC-B, NFC-F, NFC-V, ISO-DEP, NDEF, MIFARE Classic-technologie en MIFARE Ultralight/NTAG waar Android en de tag dit doorgeven.
 - **Lokale geschiedenis:** bewaar recente scans op het apparaat, zoek ze terug, kopieer de inhoud en verwijder opgeslagen items.
@@ -38,16 +40,17 @@ De release bevat ook `NFC-Vault.apk.sha256`, waarmee je de integriteit van het A
 
 ## Belangrijke NFC-beperkingen
 
-NFC Vault is gemaakt voor het lezen en schrijven van **eigen, normale NDEF-tags**. De getoonde technologiegegevens hangen af van de telefoon, de tag en de informatie die Android aan de plugin doorgeeft.
+NFC Vault is gemaakt voor het lezen en schrijven van eigen NDEF-tags. De Android-versie heeft daarnaast beperkte HCE-kaartemulatie voor een **zelfgemaakt, openbaar testbericht**.
 
+- **Android-emulatie:** de telefoon presenteert de door jou ingevoerde tekst als een NFC Forum Type 4 NDEF-testkaart. De emulatie is alleen-lezen en werkt zolang NFC Vault op de voorgrond staat op een Android-apparaat met NFC HCE-ondersteuning.
+- **Geen kaartklonen:** de app leest of kopieert geen beveiligde credentials en emuleert geen betaalpassen, OV-kaarten, schoolpassen, hotelpassen of toegangspassen.
+- **iOS:** deze build kan op iOS NDEF-tags lezen en schrijven, maar bevat geen kaartemulatie. Apple vereist voor HCE in de EER een afzonderlijke, door Apple toegekende entitlement voor geschikte apps. Daarvoor moet de aanvrager onder meer als organisatie zijn ingeschreven bij het Apple Developer Program en aan toepasselijke beveiligings- en privacyvoorwaarden voldoen. Een zelfondertekende IPA krijgt die entitlement niet automatisch.
 - Een UID is alleen een identificatiegegeven; het is geen volledige kopie van een kaart.
 - ISO-DEP-detectie bewijst op zichzelf niet dat een kaart een bepaald type is of dat deze kan worden geëmuleerd.
-- De app is geen universele NFC-cloner en emuleert geen betaalpassen, OV-kaarten, schoolpassen, toegangspassen of andere beveiligde credentials.
-- HCE/kaartemulatie is niet in deze release ingebouwd.
-- Voor een officiële digitale school- of toegangspas is ondersteuning van de school, kaartuitgever of toegangsbeheerder nodig.
-- Een webpreview heeft geen toegang tot de NFC-hardware. Gebruik de native Android-APK op een telefoon met NFC om NFC-functies te testen.
+- De Type 4-emulatie gebruikt een eigen NFC Vault-testbericht en is geen algemene emulator voor willekeurige NFC-protocollen.
+- Een webpreview heeft geen toegang tot NFC-hardware of Android HCE. Gebruik de native Android-APK op een telefoon met NFC om functies te testen.
 
-Gebruik schrijven alleen met tags die van jou zijn of waarvoor je toestemming hebt. Controleer de juiste tag voordat je schrijft; de bestaande NDEF-inhoud kan worden overschreven.
+Gebruik schrijven en emuleren alleen met eigen testgegevens en apparaten waarvoor je toestemming hebt.
 
 ## Technologie
 
@@ -128,7 +131,7 @@ De workflow:
 2. stelt Node.js, JDK en Android SDK in;
 3. installeert de npm-afhankelijkheden;
 4. voert TypeScript-controle en de Vite-build uit;
-5. genereert het native Android-project en synchroniseert de NFC-plugin;
+5. genereert het native Android-project, synchroniseert de NFC-plugin en registreert de read-only HCE-testservice;
 6. bouwt en controleert de debug-APK;
 7. uploadt de APK als Actions-artifact;
 8. maakt of actualiseert bij een push naar `master` de GitHub pre-release `v2.0.0-beta.1`, inclusief APK en SHA-256-bestand.
@@ -165,9 +168,11 @@ NFC Vault vereist geen gebruikersaccount en heeft geen eigen backend of cloudsyn
 
 ---
 
-**NFC Vault v2.0.0-beta.1** · Gebouwd voor je eigen NFC-tags.
+**NFC Vault v2.1.0-beta.1** · Gebouwd voor je eigen NFC-tags.
 
-## iOS-build en IPA
+## iOS-build, IPA en kaartemulatie
+
+De iOS-app kan NFC-tags lezen en schrijven via Core NFC. Kaartemulatie is in deze versie niet actief: Apple vereist hiervoor een afzonderlijke HCE-entitlement en organisatie-inschrijving; zelfondertekenen verleent deze rechten niet. Zie [Apple's HCE-voorwaarden voor de EER](https://developer.apple.com/support/hce-transactions-in-apps/).
 
 NFC Vault gebruikt Capacitor 8 en de NFC-plugin voor native NFC op Android en iOS. De iOS-projectmap wordt tijdens de GitHub Actions-workflow op een macOS-runner met Xcode gegenereerd.
 
@@ -175,7 +180,7 @@ NFC Vault gebruikt Capacitor 8 en de NFC-plugin voor native NFC op Android en iO
 
 De workflow bouwt zonder Apple Developer-account een **unsigned IPA** en voegt die toe aan de iOS-pre-release:
 
-[NFC Vault iOS v2.0.0-beta.2 — Releases](https://github.com/yassir030/nfc-vault/releases/tag/ios-v2.0.0-beta.2)
+[NFC Vault iOS v2.1.0-beta.1 — Releases](https://github.com/yassir030/nfc-vault/releases/tag/ios-v2.0.0-beta.2)
 
 Download onder **Assets**:
 - `NFC-Vault-iOS-Unsigned.ipa` — de niet-ondertekende iPhone-build.

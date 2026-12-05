@@ -86,16 +86,16 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.0-beta.1
+          tag_name: v2.1.0-beta.1
           target_commitish: ${{ github.sha }}
-          name: NFC Vault v2.0.0-beta.1
+          name: NFC Vault v2.1.0-beta.1
           prerelease: true
           make_latest: false
           generate_release_notes: true
           body: |
-            ## NFC Vault v2.0.0-beta.1
+            ## NFC Vault v2.1.0-beta.1
 
-            Eerste beta-release van de volledig vervangen React + Capacitor-app.
+            Nieuwe beta-release met Android Host Card Emulation (HCE) voor een zelfgemaakt, alleen-lezen NDEF-testbericht.
 
             ### In deze release
             - Native Android-build op basis van de huidige NFC Vault-broncode.
@@ -109,7 +109,7 @@ jobs:
             ### Teststatus
             TypeScript, Vite, Capacitor-sync en de Gradle APK-build zijn geslaagd in GitHub Actions. NFC-hardware is nog niet op alle apparaten fysiek gevalideerd.
 
-            NFC Vault is bedoeld voor eigen NDEF-tags. De app kloont of emuleert geen beveiligde schoolpassen, OV-kaarten, betaalpassen of toegangspassen.
+            HCE is uitsluitend bedoeld voor eigen testberichten. De app kopieert of emuleert geen bestaande betaalpassen, OV-kaarten, schoolpassen of toegangspassen. iOS-kaartemulatie vereist een afzonderlijke Apple HCE-entitlement en is in deze build niet actief.
           files: |
             release/NFC-Vault.apk
             release/NFC-Vault.apk.sha256
