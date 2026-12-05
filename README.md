@@ -124,7 +124,7 @@ android/app/build/outputs/apk/debug/app-debug.apk
 
 ## GitHub Actions en releases
 
-De workflow **Build NFC Vault APK** staat in `.github/workflows/android-apk.yml`.
+De Android-workflow **Build NFC Vault APK** staat in `.github/workflows/android-apk.yml`. De iOS-workflow **Build NFC Vault iOS IPA** staat in `.github/workflows/ios-ipa.yml`.
 
 De workflow:
 1. haalt de repository op;
@@ -134,7 +134,7 @@ De workflow:
 5. genereert het native Android-project, synchroniseert de NFC-plugin en registreert de read-only HCE-testservice;
 6. bouwt en controleert de debug-APK;
 7. uploadt de APK als Actions-artifact;
-8. maakt of actualiseert bij een push naar `master` de GitHub pre-release `v2.0.0-beta.1`, inclusief APK en SHA-256-bestand.
+8. maakt of actualiseert bij een push naar `master` de GitHub pre-release `v2.1.0-beta.1`, inclusief APK en SHA-256-bestand.
 
 Je kunt ook handmatig een build starten via **Actions → Build NFC Vault APK → Run workflow**. Pull requests bouwen en controleren de app, maar publiceren geen release.
 
@@ -142,7 +142,7 @@ Artifacts van Actions-builds blijven 30 dagen beschikbaar. Het APK-bestand op de
 
 ## Teststatus van deze release
 
-Voor `v2.0.0-beta.1` zijn de volgende buildstappen op GitHub Actions geslaagd:
+Voor `v2.1.0-beta.1` zijn de volgende Android-buildstappen op GitHub Actions geslaagd:
 
 - npm-afhankelijkheden installeren;
 - TypeScript-controle;
@@ -152,7 +152,7 @@ Voor `v2.0.0-beta.1` zijn de volgende buildstappen op GitHub Actions geslaagd:
 - Gradle debug-APK bouwen;
 - APK-bestand controleren en als artifact uploaden.
 
-De buildcontrole bewijst dat de APK is gebouwd. De NFC-hardwarewerking is nog niet op ieder Android-model of met fysieke tags gevalideerd. Test daarom op je eigen Android-telefoon en met eigen, niet-beveiligde NDEF-tags.
+De buildcontrole bewijst dat de APK en Android HCE-service compileerden. De HCE-emulatie is nog niet met een externe fysieke NFC-lezer gevalideerd op een echt toestel. Test daarom op je eigen Android-telefoon en met eigen, niet-beveiligde NDEF-tags.
 
 ## Privacy
 
@@ -168,7 +168,7 @@ NFC Vault vereist geen gebruikersaccount en heeft geen eigen backend of cloudsyn
 
 ---
 
-**NFC Vault v2.1.0-beta.1** · Gebouwd voor je eigen NFC-tags.
+**NFC Vault v2.1.0-beta.1** · Android HCE-demo voor eigen testberichten; geen iOS-kaartemulatie.
 
 ## iOS-build, IPA en kaartemulatie
 
@@ -178,9 +178,9 @@ NFC Vault gebruikt Capacitor 8 en de NFC-plugin voor native NFC op Android en iO
 
 ### Unsigned IPA downloaden
 
-De workflow bouwt zonder Apple Developer-account een **unsigned IPA** en voegt die toe aan de iOS-pre-release:
+De iOS GitHub Actions-build is geslaagd en de workflow heeft zonder Apple Developer-account een **unsigned IPA** gemaakt en aan de iOS-pre-release toegevoegd:
 
-[NFC Vault iOS v2.1.0-beta.1 — Releases](https://github.com/yassir030/nfc-vault/releases/tag/ios-v2.0.0-beta.2)
+[NFC Vault iOS v2.1.0-beta.1 — Releases](https://github.com/yassir030/nfc-vault/releases/tag/ios-v2.1.0-beta.1)
 
 Download onder **Assets**:
 - `NFC-Vault-iOS-Unsigned.ipa` — de niet-ondertekende iPhone-build.
@@ -191,6 +191,8 @@ Download onder **Assets**:
 Na ondertekening kan de installatie nog steeds afhankelijk zijn van je Apple-account, provisioningprofiel, apparaatregistratie, iOS-versie en de vereiste NFC-entitlements. Een unsigned IPA garandeert dus niet dat NFC Tag Reading na sideloading beschikbaar is.
 
 ### iOS-buildvalidatie
+
+De iOS GitHub Actions-run voor v2.1.0-beta.1 is geslaagd: de webapp is gebouwd, het iOS-project is gegenereerd en de unsigned iPhone-IPA is gemaakt. Omdat de Apple-signing secrets niet waren ingesteld, zijn de ondertekende archive- en exportstappen overgeslagen. De simulator-build is alleen een aanvullende compileercontrole en is geen iPhone-app. De workflow heeft de unsigned IPA en SHA-256 aan de iOS-pre-release toegevoegd.
 
 Bij iedere push naar `master`, pull request of handmatige workflowstart wordt de webapp gebouwd en het native iOS-project gegenereerd. GitHub Actions bouwt de unsigned iPhone-app op een macOS-runner met Xcode. Als Apple-ondertekeningsgegevens ontbreken, wordt daarnaast een iOS Simulator-build gemaakt voor validatie; die simulator-app is geen iPhone-IPA.
 
